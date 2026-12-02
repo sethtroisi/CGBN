@@ -1,4 +1,4 @@
-.PHONY: pick clean gmp-run gmp-numactl-run xmp-run kepler maxwell pascal volta turing ampere blackwell
+.PHONY: pick clean gmp-run gmp-numactl-run xmp-run xmp-mont-run kepler maxwell pascal volta turing ampere blackwell
 
 ifdef GMP_HOME
   INC := -I$(GMP_HOME)/include
@@ -32,6 +32,9 @@ gmp-numactl-run: gmp_tester
 
 xmp-run: xmp_tester
 	@./xmp_tester
+
+xmp-mont-run: xmp_tester
+	@./xmp_tester mont_ops
 
 gmp_tester:
 	g++ $(INC) $(LIB) gmp_tester.cc -o gmp_tester -lgmp -fopenmp
