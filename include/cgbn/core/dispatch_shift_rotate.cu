@@ -56,10 +56,10 @@ class dispatch_shift_rotate_t {
     if(numbits<BITS) {
       drotate_right<TPI, LIMBS, MAX_ROTATION>(core::sync_mask(), r, a, numbits);
 
-      delta=group_base-(BITS-numbits>>5);      
+      delta=(int32_t)((BITS-numbits-1)>>5)-(int32_t)group_base;
       #pragma unroll
       for(int32_t index=0;index<LIMBS;index++)
-        if(delta>index)
+        if(index>delta)
           r[index]=0;
     }
     else

@@ -35,7 +35,9 @@ __device__ __forceinline__ bool dequals(const uint32_t sync, const uint32_t a[li
   #pragma unroll
   for(int32_t index=1;index<limbs;index++)
     lor=lor | (a[index] ^ b[index]);
-  mask=__ballot_sync(sync, lor==0);
+  if(tpi==1)
+    return lor==0;
+  mask=__ballot_sync(__activemask(), lor==0) & sync;
   if(tpi<warpSize)
     mask=mask>>(group_thread ^ warp_thread);
   return mask==TPI_ONES;
@@ -48,9 +50,29 @@ __device__ __forceinline__ int32_t dcompare(const uint32_t sync, const uint32_t 
   uint32_t group_thread=threadIdx.x & tpi-1, warp_thread=threadIdx.x & warpSize-1;
   uint32_t a_ballot, b_ballot;
 
+  if(tpi==1) {
+    if(limbs==1)
+      return ucmp(a[0], b[0]);
+
+    chain_t<> chain1;
+    #pragma unroll
+    for(int32_t index=0;index<limbs;index++)
+      chain1.sub(a[index], b[index]);
+    a_ballot=(chain1.sub(0, 0)==0);
+
+    chain_t<> chain2;
+    #pragma unroll
+    for(int32_t index=0;index<limbs;index++)
+      chain2.sub(b[index], a[index]);
+    b_ballot=(chain2.sub(0, 0)==0);
+
+    return ucmp(a_ballot, b_ballot);
+  }
+
+  uint32_t warp=__activemask();
   if(limbs==1) {
-    a_ballot=__ballot_sync(sync, a[0]>=b[0]);
-    b_ballot=__ballot_sync(sync, a[0]<=b[0]);
+    a_ballot=__ballot_sync(warp, a[0]>=b[0]);
+    b_ballot=__ballot_sync(warp, a[0]<=b[0]);
   }
   else {
     chain_t<> chain1;
@@ -58,14 +80,14 @@ __device__ __forceinline__ int32_t dcompare(const uint32_t sync, const uint32_t 
     for(int32_t index=0;index<limbs;index++)
       chain1.sub(a[index], b[index]);
     a_ballot=chain1.sub(0, 0);
-    a_ballot=__ballot_sync(sync, a_ballot==0);
+    a_ballot=__ballot_sync(warp, a_ballot==0);
     
     chain_t<> chain2;
     #pragma unroll
     for(int32_t index=0;index<limbs;index++)
       chain2.sub(b[index], a[index]);
     b_ballot=chain2.sub(0, 0);
-    b_ballot=__ballot_sync(sync, b_ballot==0);
+    b_ballot=__ballot_sync(warp, b_ballot==0);
   }
   
   if(tpi<warpSize) {
@@ -283,6 +305,18 @@ __device__ __forceinline__ void drotate_left(const uint32_t sync, uint32_t r[lim
   uint32_t rotate_bits=numbits & 0x1F, numlimbs=numbits>>5, threads=static_divide_small<limbs>(numlimbs);
 
   numlimbs=numlimbs-threads*limbs;
+  if(tpi==1) {
+    if(numlimbs==0)
+      mpset<limbs>(r, x);
+    else
+      mprotate_left<limbs, max_rotation>(r, x, numlimbs);
+    if(rotate_bits>0) {
+      uint32_t fill=r[limbs-1];
+      mpleft<limbs>(r, r, rotate_bits, fill);
+    }
+    return;
+  }
+
   if(numlimbs==0) {
     #pragma unroll
     for(int32_t index=0;index<limbs;index++)
@@ -307,6 +341,18 @@ __device__ __forceinline__ void drotate_right(const uint32_t sync, uint32_t r[li
   uint32_t rotate_bits=numbits & 0x1F, numlimbs=numbits>>5, threads=static_divide_small<limbs>(numlimbs);
 
   numlimbs=numlimbs-threads*limbs;
+  if(tpi==1) {
+    if(numlimbs==0)
+      mpset<limbs>(r, x);
+    else
+      mprotate_right<limbs, max_rotation>(r, x, numlimbs);
+    if(rotate_bits>0) {
+      uint32_t fill=r[0];
+      mpright<limbs>(r, r, rotate_bits, fill);
+    }
+    return;
+  }
+
   if(numlimbs==0) {
     #pragma unroll
     for(int32_t index=0;index<limbs;index++)

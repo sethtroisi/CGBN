@@ -104,7 +104,7 @@ void stats_report(FILE *out, bool pretty, stats_t *chain, bool *tests, int first
     for(int size_index=0;size_index<sizes_count;size_index++) {
       for(int tpi=1;tpi<=32;tpi=2*tpi) {
         if(stats_find_column(chain, tpi, sizes[size_index]))
-          if(tpi>1)
+          if(tpi>1 || first>=XT_FIRST)
             fprintf(out, " %4d:%-2d  ", sizes[size_index], tpi);
           else
             fprintf(out, " %4d     ", sizes[size_index]);
@@ -118,10 +118,15 @@ void stats_report(FILE *out, bool pretty, stats_t *chain, bool *tests, int first
       fprintf(out, "%-13s", test_name(test));
       for(int size_index=0;size_index<sizes_count;size_index++) {
         for(int tpi=1;tpi<=32;tpi=tpi*2) {
-          if(stats_find(chain, test, tpi, sizes[size_index])==NULL)
+          if(!stats_find_column(chain, tpi, sizes[size_index]))
             continue;
-          stats_report_throughput(out, pretty, stats_find(chain, test, tpi, sizes[size_index]));
-          fprintf(out, "  ");
+          stats_t *found=stats_find(chain, test, tpi, sizes[size_index]);
+          if(found==NULL)
+            fprintf(out, "      -   ");
+          else {
+            stats_report_throughput(out, pretty, found);
+            fprintf(out, "  ");
+          }
         }
       }
       fprintf(out, "\n");
@@ -141,7 +146,9 @@ void stats_report(FILE *out, bool pretty, stats_t *chain, bool *tests, int first
       test=static_cast<test_t>(test_index);
       fprintf(out, "\"%s\",", test_name(test));
       for(int size_index=0;size_index<sizes_count;size_index++) {
-        stats_report_throughput(out, pretty, stats_find_fastest(chain, test, sizes[size_index]));
+        stats_t *found=stats_find_fastest(chain, test, sizes[size_index]);
+        if(found!=NULL)
+          stats_report_throughput(out, pretty, found);
         if(size_index<sizes_count-1)
           fprintf(out, ",");
       }

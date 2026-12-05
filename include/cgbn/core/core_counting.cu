@@ -39,32 +39,42 @@ __device__ __forceinline__ uint32_t core_t<env>::pop_count(const uint32_t a[LIMB
 
 template<class env> 
 __device__ __forceinline__ uint32_t core_t<env>::clz(const uint32_t a[LIMBS]) {
-  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, warp_thread=threadIdx.x & warpSize-1;
-  uint32_t clz, topclz;
-  
+  uint32_t clz;
+
   clz=mpclz<LIMBS>(a);
-  topclz=__ballot_sync(sync, clz!=32*LIMBS);
+  if(TPI==1)
+    return clz;
+
+  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, warp_thread=threadIdx.x & warpSize-1;
+  uint32_t topclz;
+  
+  topclz=__ballot_sync(warp_sync_mask(), clz!=32*LIMBS) & sync;
   if(TPI<warpSize)
     topclz=topclz<<(warpSize-TPI)-(warp_thread-group_thread);
   topclz=uclz(topclz);
   if(topclz>=TPI)
     return BITS;
-  return __shfl_sync(sync, (TPI-1-group_thread)*32*LIMBS + clz, 31-topclz, TPI)-LIMBS*TPI*32+BITS;
+  return __shfl_sync(warp_sync_mask(), (TPI-1-group_thread)*32*LIMBS + clz, 31-topclz, TPI)-LIMBS*TPI*32+BITS;
 }
 
 template<class env> 
 __device__ __forceinline__ uint32_t core_t<env>::ctz(const uint32_t a[LIMBS]) {
-  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, warp_thread=threadIdx.x & warpSize-1;
-  uint32_t ctz, bottomctz;
+  uint32_t ctz;
 
   ctz=mpctz<LIMBS>(a);
-  bottomctz=__ballot_sync(sync, ctz!=32*LIMBS);
+  if(TPI==1)
+    return ctz;
+
+  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, warp_thread=threadIdx.x & warpSize-1;
+  uint32_t bottomctz;
+
+  bottomctz=__ballot_sync(warp_sync_mask(), ctz!=32*LIMBS) & sync;
   if(TPI<warpSize)
     bottomctz=bottomctz>>(warp_thread^group_thread);
   bottomctz=uctz(bottomctz);
   if(bottomctz>=TPI)
     return BITS;
-  return __shfl_sync(sync, group_thread*32*LIMBS + ctz, bottomctz, TPI);
+  return __shfl_sync(warp_sync_mask(), group_thread*32*LIMBS + ctz, bottomctz, TPI);
 }
 
 template<class env> 

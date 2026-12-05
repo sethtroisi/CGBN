@@ -95,11 +95,26 @@ class CGBN5 : public testing::Test {
   static const uint32_t size=T::BITS;
 };
 
+template<class T>
+class CGBN_MONT : public testing::Test {
+  public:
+  static const uint32_t TPB=T::TPB;
+  static const uint32_t MAX_ROTATION=T::MAX_ROTATION;
+  static const uint32_t SHM_LIMIT=T::SHM_LIMIT;
+  static const bool     CONSTANT_TIME=T::CONSTANT_TIME;
+
+  static const uint32_t BITS=T::BITS;
+  static const uint32_t TPI=T::TPI;
+
+  static const uint32_t size=T::BITS;
+};
+
 TYPED_TEST_SUITE_P(CGBN1);
 TYPED_TEST_SUITE_P(CGBN2);
 TYPED_TEST_SUITE_P(CGBN3);
 TYPED_TEST_SUITE_P(CGBN4);
 TYPED_TEST_SUITE_P(CGBN5);
+TYPED_TEST_SUITE_P(CGBN_MONT);
 
 TYPED_TEST_P(CGBN1, set_1) {
   bool result=run_test<test_set_1, TestFixture>(LONG_TEST);
@@ -606,6 +621,56 @@ REGISTER_TYPED_TEST_SUITE_P(CGBN5,
  bn2mont_1, mont2bn_1, mont_mul_1, mont_sqr_1, mont_reduce_wide_1, barrett_div_1, barrett_rem_1,
  barrett_div_rem_1, barrett_div_wide_1, barrett_rem_wide_1, barrett_div_rem_wide_1
 );
+
+TYPED_TEST_P(CGBN_MONT, bn2mont_1) {
+  bool result=run_test<test_bn2mont_1, TestFixture>(MEDIUM_TEST);
+
+  EXPECT_TRUE(result);
+}
+
+TYPED_TEST_P(CGBN_MONT, mont2bn_1) {
+  bool result=run_test<test_mont2bn_1, TestFixture>(MEDIUM_TEST);
+
+  EXPECT_TRUE(result);
+}
+
+TYPED_TEST_P(CGBN_MONT, mont_mul_1) {
+  bool result=run_test<test_mont_mul_1, TestFixture>(MEDIUM_TEST);
+
+  EXPECT_TRUE(result);
+}
+
+TYPED_TEST_P(CGBN_MONT, mont_sqr_1) {
+  bool result=run_test<test_mont_sqr_1, TestFixture>(MEDIUM_TEST);
+
+  EXPECT_TRUE(result);
+}
+
+REGISTER_TYPED_TEST_SUITE_P(CGBN_MONT,
+ bn2mont_1, mont2bn_1, mont_mul_1, mont_sqr_1
+);
+
+INSTANTIATE_TYPED_TEST_SUITE_P(S32T1, CGBN_MONT, size32t1);
+INSTANTIATE_TYPED_TEST_SUITE_P(S64T1, CGBN_MONT, size64t1);
+INSTANTIATE_TYPED_TEST_SUITE_P(S96T1, CGBN_MONT, size96t1);
+INSTANTIATE_TYPED_TEST_SUITE_P(S128T1, CGBN_MONT, size128t1);
+INSTANTIATE_TYPED_TEST_SUITE_P(S256T1, CGBN_MONT, size256t1);
+INSTANTIATE_TYPED_TEST_SUITE_P(S512T1, CGBN_MONT, size512t1);
+#ifdef FULL_TEST
+INSTANTIATE_TYPED_TEST_SUITE_P(S1024T1, CGBN_MONT, size1024t1);
+#endif
+
+INSTANTIATE_TYPED_TEST_SUITE_P(S32T2, CGBN_MONT, size32t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S64T2, CGBN_MONT, size64t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S96T2, CGBN_MONT, size96t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S128T2, CGBN_MONT, size128t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S160T2, CGBN_MONT, size160t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S192T2, CGBN_MONT, size192t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S256T2, CGBN_MONT, size256t2);
+INSTANTIATE_TYPED_TEST_SUITE_P(S512T2, CGBN_MONT, size512t2);
+#ifdef FULL_TEST
+INSTANTIATE_TYPED_TEST_SUITE_P(S1024T2, CGBN_MONT, size1024t2);
+#endif
 
 INSTANTIATE_TYPED_TEST_SUITE_P(S32T4, CGBN1, size32t4);
 INSTANTIATE_TYPED_TEST_SUITE_P(S32T4, CGBN2, size32t4);

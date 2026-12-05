@@ -148,38 +148,61 @@ class xmp_tester {
 #include "xmp_tests.cu"
 #include "xmp_test_powm.cu"
 
+template<uint32_t tpi, uint32_t bits, bool full_ops>
+struct x_run_test_dispatch {
+  static void run(test_t operation, typename xmp_tester<tpi, bits>::x_instance_t *instances, uint32_t count) {
+    int threads=128, IPB=threads/tpi, blocks=(count+IPB-1)*tpi/threads;
+
+    if(operation==xt_add) 
+      x_test_add_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_sub) 
+      x_test_sub_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_accumulate) 
+      x_test_accumulate_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_mul) 
+      x_test_mul_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_div_qr) 
+      x_test_div_qr_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_sqrt) 
+      x_test_sqrt_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_powm_odd) 
+      x_test_powm_odd_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_mont_reduce) 
+      x_test_mont_reduce_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_mont_mul)
+      x_test_mont_mul_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_mont_sqr)
+      x_test_mont_sqr_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_gcd) 
+      x_test_gcd_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_modinv) 
+      x_test_modinv_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else {
+      printf("Unsupported operation -- needs to be added to x_run_test<...> in xmp_tester.cu\n");
+      exit(1);
+    }
+  }
+};
+
+template<uint32_t tpi, uint32_t bits>
+struct x_run_test_dispatch<tpi, bits, false> {
+  static void run(test_t operation, typename xmp_tester<tpi, bits>::x_instance_t *instances, uint32_t count) {
+    int threads=128, IPB=threads/tpi, blocks=(count+IPB-1)*tpi/threads;
+
+    if(operation==xt_mont_mul)
+      x_test_mont_mul_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else if(operation==xt_mont_sqr)
+      x_test_mont_sqr_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
+    else {
+      printf("Unsupported operation for TPI=%u\n", tpi);
+      exit(1);
+    }
+  }
+};
+
 template<uint32_t tpi, uint32_t bits>
 void x_run_test(test_t operation, typename xmp_tester<tpi, bits>::x_instance_t *instances, uint32_t count) {
-  int threads=128, IPB=threads/tpi, blocks=(count+IPB-1)*tpi/threads;
-
-  if(operation==xt_add) 
-    x_test_add_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_sub) 
-    x_test_sub_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_accumulate) 
-    x_test_accumulate_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_mul) 
-    x_test_mul_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_div_qr) 
-    x_test_div_qr_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_sqrt) 
-    x_test_sqrt_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_powm_odd) 
-    x_test_powm_odd_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_mont_reduce) 
-    x_test_mont_reduce_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_mont_mul)
-    x_test_mont_mul_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_mont_sqr)
-    x_test_mont_sqr_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_gcd) 
-    x_test_gcd_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else if(operation==xt_modinv) 
-    x_test_modinv_kernel<tpi, bits><<<blocks, threads>>>(instances, count);
-  else {
-    printf("Unsupported operation -- needs to be added to x_run_test<...> in xmp_tester.cu\n");
-    exit(1);
-  }
+  x_run_test_dispatch<tpi, bits, (tpi>=4)>::run(operation, instances, count);
 }
 
 template<uint32_t tpi, uint32_t bits>
@@ -229,16 +252,17 @@ bool x_supported_size(uint32_t size) {
          size==5120 || size==6144 || size==7168 || size==8192;
 }
 
-bool x_supported_tpi_size(uint32_t tpi, uint32_t size) {
-  if(size==128 && tpi==4)
+bool x_supported_tpi_size(test_t operation, uint32_t tpi, uint32_t size) {
+  bool mont_op=(operation==xt_mont_mul || operation==xt_mont_sqr);
+  if(size==128 && (tpi==4 || (mont_op && (tpi==1 || tpi==2))))
     return true;
-  else if(size==256 && (tpi==4 || tpi==8))
+  else if(size==256 && (tpi==4 || tpi==8 || (mont_op && (tpi==1 || tpi==2))))
     return true;
-  else if(size==512 && (tpi==4 || tpi==8 || tpi==16))
+  else if(size==512 && (tpi==4 || tpi==8 || tpi==16 || (mont_op && (tpi==1 || tpi==2))))
     return true;
-  else if(size==1024 && (tpi==8 || tpi==16 || tpi==32))
+  else if(size==1024 && (tpi==8 || tpi==16 || tpi==32 || (mont_op && (tpi==1 || tpi==2))))
     return true;
-  else if(size==2048 && (tpi==8 || tpi==16 || tpi==32))
+  else if(size==2048 && (tpi==8 || tpi==16 || tpi==32 || (mont_op && tpi==2)))
     return true;
   else if(size==3072 && (tpi==16 || tpi==32))
     return true;
@@ -256,19 +280,31 @@ bool x_supported_tpi_size(uint32_t tpi, uint32_t size) {
 }
 
 void x_run_test(stats_t *stats, test_t operation, uint32_t tpi, uint32_t size, void *instances, uint32_t count, uint32_t repetitions) {
-  if(!x_supported_tpi_size(tpi, size)) {
+  if(!x_supported_tpi_size(operation, tpi, size)) {
     printf("Unsupported tpi and size -- needs to be added to x_run_test in xmp_tester.cu\n");
     exit(1);
   }
 
-  if(tpi==4 && size==128)
+  if(tpi==1 && size==128)
+    x_run_test<1, 128>(stats, operation, instances, count, repetitions);
+  else if(tpi==2 && size==128)
+    x_run_test<2, 128>(stats, operation, instances, count, repetitions);
+  else if(tpi==4 && size==128)
     x_run_test<4, 128>(stats, operation, instances, count, repetitions);
 
+  else if(tpi==1 && size==256)
+    x_run_test<1, 256>(stats, operation, instances, count, repetitions);
+  else if(tpi==2 && size==256)
+    x_run_test<2, 256>(stats, operation, instances, count, repetitions);
   else if(tpi==4 && size==256)
     x_run_test<4, 256>(stats, operation, instances, count, repetitions);
   else if(tpi==8 && size==256)
     x_run_test<8, 256>(stats, operation, instances, count, repetitions);
 
+  else if(tpi==1 && size==512)
+    x_run_test<1, 512>(stats, operation, instances, count, repetitions);
+  else if(tpi==2 && size==512)
+    x_run_test<2, 512>(stats, operation, instances, count, repetitions);
   else if(tpi==4 && size==512)
     x_run_test<4, 512>(stats, operation, instances, count, repetitions);
   else if(tpi==8 && size==512)
@@ -276,6 +312,10 @@ void x_run_test(stats_t *stats, test_t operation, uint32_t tpi, uint32_t size, v
   else if(tpi==16 && size==512)
     x_run_test<16, 512>(stats, operation, instances, count, repetitions);
     
+  else if(tpi==1 && size==1024)
+    x_run_test<1, 1024>(stats, operation, instances, count, repetitions);
+  else if(tpi==2 && size==1024)
+    x_run_test<2, 1024>(stats, operation, instances, count, repetitions);
   else if(tpi==8 && size==1024)
     x_run_test<8, 1024>(stats, operation, instances, count, repetitions);
   else if(tpi==16 && size==1024)
@@ -283,6 +323,8 @@ void x_run_test(stats_t *stats, test_t operation, uint32_t tpi, uint32_t size, v
   else if(tpi==32 && size==1024)
     x_run_test<32, 1024>(stats, operation, instances, count, repetitions);
     
+  else if(tpi==2 && size==2048)
+    x_run_test<2, 2048>(stats, operation, instances, count, repetitions);
   else if(tpi==8 && size==2048)
     x_run_test<8, 2048>(stats, operation, instances, count, repetitions);
   else if(tpi==16 && size==2048)
@@ -364,7 +406,7 @@ void x_free_data(void *data, uint32_t count) {
 #endif
 
 #ifndef MAX_TPIS
-#define MAX_TPIS 4
+#define MAX_TPIS 6
 #endif
 
 #ifndef RUNS
@@ -414,7 +456,7 @@ int main(int argc, const char *argv[]) {
     else {
       size=atoi(argv[index]);
       if(size!=0)
-        if(size==4 || size==8 || size==16 || size==32)
+        if(size==1 || size==2 || size==4 || size==8 || size==16 || size==32)
           tpis[tpis_count++]=size;
         else
           sizes[sizes_count++]=size;
@@ -443,6 +485,8 @@ int main(int argc, const char *argv[]) {
   }
   
   if(tpis_count==0) {
+    tpis[tpis_count++]=1;
+    tpis[tpis_count++]=2;
     tpis[tpis_count++]=4;
     tpis[tpis_count++]=8;
     tpis[tpis_count++]=16;
@@ -476,9 +520,9 @@ int main(int argc, const char *argv[]) {
         test_t test=static_cast<test_t>(testIndex);
     
         if(tests[test-XT_FIRST]) {
-          stats=(stats_t *)malloc(sizeof(stats_s));
-          if(!x_supported_tpi_size(tpis[tpi_index], sizes[index]))
+          if(!x_supported_tpi_size(test, tpis[tpi_index], sizes[index]))
             continue;
+          stats=(stats_t *)malloc(sizeof(stats_s));
           printf("... %s %d:%d ... ", test_name(test), sizes[index], tpis[tpi_index]);
           fflush(stdout);
           x_run_test(stats, test, tpis[tpi_index], sizes[index], data, INSTANCES, RUNS);

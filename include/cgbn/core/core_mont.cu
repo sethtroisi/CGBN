@@ -26,7 +26,7 @@ namespace cgbn {
 
 /* single limb version */
 template<class env>
-__device__ __forceinline__ void core_t<env>::mont_mul(uint32_t &r, const uint32_t a, const uint32_t b, const uint32_t n, const uint32_t np0) {
+__device__ __forceinline__ void core_t<env>::mont_mul_subwarp(uint32_t &r, const uint32_t a, const uint32_t b, const uint32_t n, const uint32_t np0) {
   uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1;
   uint32_t r0=0, r1=0, r2, t, c;
   

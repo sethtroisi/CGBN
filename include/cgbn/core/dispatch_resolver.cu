@@ -25,3 +25,4 @@ IN THE SOFTWARE.
 #include "padded_resolver.cu"
 #include "warp_resolver.cu"
 #include "subwarp_resolver.cu"
+#include "thread_resolver.cu"

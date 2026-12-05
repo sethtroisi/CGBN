@@ -27,6 +27,7 @@ IN THE SOFTWARE.
 #include "dispatch_masking.cu"
 #include "dispatch_shift_rotate.cu"
 #include "dispatch_dlimbs.cu"
+#include "dispatch_mont.cu"
 
 namespace cgbn {
 
@@ -177,6 +178,10 @@ class core_t {
     // instead, for now, always use
     return instance_sync_mask();
   }
+
+  __device__ __forceinline__ static uint32_t warp_sync_mask() {
+    return __activemask();
+  }
   
   
   /* BN ROUTINES */
@@ -288,8 +293,14 @@ class core_t {
   __device__ __forceinline__ static bool     modular_inverse(uint32_t inv[LIMBS], const uint32_t x[LIMBS], const uint32_t y[LIMBS]);
 
   /* MONTGOMERY ROUTINES */
-  __device__ __forceinline__ static void     mont_mul(uint32_t &r, const uint32_t a, const uint32_t b, const uint32_t n, const uint32_t np0);
-  __device__ __forceinline__ static void     mont_mul(uint32_t r[LIMBS], const uint32_t a[LIMBS], const uint32_t b[LIMBS], const uint32_t n[LIMBS], const uint32_t np0);
+  __device__ __forceinline__ static void     mont_mul(uint32_t &r, const uint32_t a, const uint32_t b, const uint32_t n, const uint32_t np0) {
+    dispatch_mont_t<core_t, TPI>::mont_mul(r, a, b, n, np0);
+  }
+  __device__ __forceinline__ static void     mont_mul(uint32_t r[LIMBS], const uint32_t a[LIMBS], const uint32_t b[LIMBS], const uint32_t n[LIMBS], const uint32_t np0) {
+    dispatch_mont_t<core_t, TPI>::mont_mul(r, a, b, n, np0);
+  }
+  __device__ __forceinline__ static void     mont_mul_subwarp(uint32_t &r, const uint32_t a, const uint32_t b, const uint32_t n, const uint32_t np0);
+  __device__ __forceinline__ static void     mont_mul_subwarp(uint32_t r[LIMBS], const uint32_t a[LIMBS], const uint32_t b[LIMBS], const uint32_t n[LIMBS], const uint32_t np0);
   __device__ __forceinline__ static void     mont_reduce_wide(uint32_t &r, const uint32_t lo, const uint32_t hi, const uint32_t n, const uint32_t np0, const bool zero);
   __device__ __forceinline__ static void     mont_reduce_wide(uint32_t r[LIMBS], const uint32_t lo[LIMBS], const uint32_t hi[LIMBS], const uint32_t n[LIMBS], const uint32_t np0, const bool zero);
 };

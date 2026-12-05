@@ -26,6 +26,9 @@ namespace cgbn {
 
 template<class env> 
 __device__ __forceinline__ uint32_t core_t<env>::get_ui32(const uint32_t a[LIMBS]) {
+  if(TPI==1)
+    return a[0];
+
   uint32_t sync=sync_mask();
   
   return __shfl_sync(sync, a[0], 0, TPI);
@@ -250,14 +253,17 @@ __device__ __forceinline__ uint32_t core_t<env>::rem_ui32(const uint32_t a[LIMBS
 
 template<class env>
 __device__ __forceinline__ bool core_t<env>::equals_ui32(const uint32_t a[LIMBS], const uint32_t value) {
-  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, lor, mask;
+  uint32_t group_thread=threadIdx.x & TPI-1, lor;
 
   lor=a[0] ^ ((group_thread==0) ? value : 0);
   #pragma unroll
   for(int32_t index=1;index<LIMBS;index++)
     lor=lor | a[index];
- 
-  mask=__ballot_sync(sync, lor==0);
+  if(TPI==1)
+    return lor==0;
+
+  uint32_t sync=sync_mask(), mask;
+  mask=__ballot_sync(warp_sync_mask(), lor==0) & sync;
   if(TPI<warpSize)
     mask=uright_wrap(mask, 0, threadIdx.x ^ group_thread) & TPI_ONES;
   return mask==TPI_ONES;
@@ -265,7 +271,7 @@ __device__ __forceinline__ bool core_t<env>::equals_ui32(const uint32_t a[LIMBS]
 
 template<class env>
 __device__ __forceinline__ int32_t core_t<env>::compare_ui32(const uint32_t a[LIMBS], const uint32_t value) {
-  uint32_t sync=sync_mask(), group_thread=threadIdx.x & TPI-1, lor, mask;
+  uint32_t group_thread=threadIdx.x & TPI-1, lor;
   int32_t  result=1;
 
   // check for zero, ignoring least significant limb
@@ -273,8 +279,14 @@ __device__ __forceinline__ int32_t core_t<env>::compare_ui32(const uint32_t a[LI
   #pragma unroll
   for(int32_t index=1;index<LIMBS;index++)
     lor=lor | a[index];
- 
-  mask=__ballot_sync(sync, lor==0);
+  if(TPI==1) {
+    if(lor==0)
+      return ucmp(a[0], value);
+    return 1;
+  }
+
+  uint32_t sync=sync_mask(), mask;
+  mask=__ballot_sync(warp_sync_mask(), lor==0) & sync;
   if(TPI<warpSize)
     mask=uright_wrap(mask, 0, threadIdx.x ^ group_thread) & TPI_ONES;
     
@@ -284,7 +296,7 @@ __device__ __forceinline__ int32_t core_t<env>::compare_ui32(const uint32_t a[LI
       result=-1;
     else if(a[0]==value)
       result=0;
-    result=__shfl_sync(sync, result, 0, TPI);
+    result=__shfl_sync(warp_sync_mask(), result, 0, TPI);
   }
   return result;
 }

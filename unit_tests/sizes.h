@@ -22,6 +22,182 @@ IN THE SOFTWARE.
 
 ***/
 
+class size32t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=32;
+  static const uint32_t TPI=1;
+};
+
+class size64t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=64;
+  static const uint32_t TPI=1;
+};
+
+class size96t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=96;
+  static const uint32_t TPI=1;
+};
+
+class size128t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=128;
+  static const uint32_t TPI=1;
+};
+
+class size256t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=256;
+  static const uint32_t TPI=1;
+};
+
+class size512t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=512;
+  static const uint32_t TPI=1;
+};
+
+class size1024t1 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=1024;
+  static const uint32_t TPI=1;
+};
+
+class size32t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=32;
+  static const uint32_t TPI=2;
+};
+
+class size64t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=64;
+  static const uint32_t TPI=2;
+};
+
+class size96t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=96;
+  static const uint32_t TPI=2;
+};
+
+class size128t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=128;
+  static const uint32_t TPI=2;
+};
+
+class size160t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=160;
+  static const uint32_t TPI=2;
+};
+
+class size192t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=192;
+  static const uint32_t TPI=2;
+};
+
+class size256t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=256;
+  static const uint32_t TPI=2;
+};
+
+class size512t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=512;
+  static const uint32_t TPI=2;
+};
+
+class size1024t2 {
+  public:
+  static const uint32_t TPB=0;
+  static const uint32_t MAX_ROTATION=4;
+  static const uint32_t SHM_LIMIT=0;
+  static const bool     CONSTANT_TIME=false;
+
+  static const uint32_t BITS=1024;
+  static const uint32_t TPI=2;
+};
+
 class size32t4 {
   public:
   static const uint32_t TPB=0;
